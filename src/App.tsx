@@ -7,6 +7,7 @@ import Customers from './pages/Customers';
 import Products from './pages/Products';
 import Brands from './pages/Brands';
 import Promotores from './pages/Promotores';
+import Objetivo from './pages/Objetivo';
 import Supervisors from './pages/Supervisors';
 import Marketing from './pages/Marketing';
 import Reports from './pages/Reports';
@@ -45,6 +46,7 @@ export default function App() {
       case 'products': return <Products />;
       case 'brands': return <Brands />;
       case 'promoters': return <Promotores />;
+      case 'objetivo': return <Objetivo />;
       case 'supervisors': return <Supervisors />;
       case 'marketing': return <Marketing />;
       case 'reports': return <Reports />;

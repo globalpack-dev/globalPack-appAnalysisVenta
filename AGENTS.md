@@ -29,9 +29,9 @@ Estructura real (la lista corta del scaffold original ya no alcanza):
   `useEmpleados`, `useImportaciones`) y `useImportar` (orquesta la carga de los dos Excel)
 - `src/lib/` — `supabase.ts` (cliente único), `queryClient.ts`, `format.ts`,
   `usuario.ts`, `visitas.ts`, `importacion/` (lectura, validación y carga de Excel)
-- `src/pages/` — 11 páginas + `Login.tsx`
+- `src/pages/` — 12 páginas + `Login.tsx`
 - `src/types/database.types.ts` — **escrito a mano**; no hay generación automática
-- `supabase/` — 59 archivos SQL aplicados a mano en el SQL Editor + `ESTADO.md`,
+- `supabase/` — 61 archivos SQL aplicados a mano en el SQL Editor + `ESTADO.md`,
   `config.toml` y `functions/admin-usuarios` (Edge Function)
 - `scripts/` — `verificar-datos.ts` y `historicos/` (cargadores previos al importador)
 - `docs/ENTREGA.md` — checklist de deploy y traspaso

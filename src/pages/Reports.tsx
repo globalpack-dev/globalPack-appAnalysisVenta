@@ -1,5 +1,5 @@
 import { useState, useMemo, useRef } from 'react';
-import { Download, Share2, Loader2, X, Check, TrendingUp, Users, ShoppingCart, Info } from 'lucide-react';
+import { Download, Share2, Loader2, Check, TrendingUp, Users, ShoppingCart, Target } from 'lucide-react';
 import {
   AreaChart, Area, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
@@ -10,12 +10,16 @@ import {
 import { agruparPorNivel } from '../hooks/useVentas';
 import { FILTROS_VACIOS, useFiltros } from '../hooks/useFiltros';
 import { useFiltrosDisponibles, agruparOpciones } from '../hooks/useCatalogos';
+import { useObjetivosPromotores } from '../hooks/useObjetivos';
 import { fmtPesos, fmtNum } from '../lib/format';
 import { capturarPng, compartirPng, descargarPng, nombreDeArchivo } from '../lib/imagen';
 import { mensajeDeError } from '../lib/errores';
 import ChartTooltip from '../components/ui/ChartTooltip';
 import { colorDe } from '../components/ui/chartColors';
 import EstadoDatos from '../components/ui/EstadoDatos';
+import ReporteObjetivos from '../components/ui/ReporteObjetivos';
+import EncabezadoReporte from '../components/ui/EncabezadoReporte';
+import VisorImagen from '../components/ui/VisorImagen';
 import type { Filtros as TipoFiltros } from '../types/database.types';
 
 /**
@@ -159,28 +163,32 @@ export default function Reports() {
             hayFiltro={hayFiltro}
           />
 
-          <div className="bg-white rounded-xl p-4 border" style={{ borderColor: '#E2E8F0' }}>
-            <h3 className="font-600 text-sm mb-3" style={{ color: '#0F172A', fontFamily: 'Outfit' }}>Incluir</h3>
-            <div className="space-y-2">
-              {[
-                { k: 'kpis' as const, l: 'KPIs principales' },
-                { k: 'charts' as const, l: 'Gráficos de evolución' },
-                { k: 'table' as const, l: 'Tabla de detalle' },
-                { k: 'ranking' as const, l: 'Ranking' },
-                { k: 'evolution' as const, l: 'Variación contra el período anterior' },
-                { k: 'comparison' as const, l: 'Comparativa de unidades' },
-              ].map((it) => (
-                <label key={it.k} className="flex items-center gap-2.5 cursor-pointer">
-                  <button onClick={() => toggle(it.k)} aria-label={it.l}
-                    className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0 transition-colors"
-                    style={{ background: includes[it.k] ? '#1D4ED8' : '#F1F5F9', border: includes[it.k] ? 'none' : '1px solid #CBD5E1' }}>
-                    {includes[it.k] && <Check size={9} color="white" strokeWidth={3} />}
-                  </button>
-                  <span className="text-xs" style={{ color: '#0F172A', fontFamily: 'Inter' }}>{it.l}</span>
-                </label>
-              ))}
+          {/* El reporte de objetivos no tiene bloques opcionales: siempre muestra
+              el panorama global, el avance y la tabla. */}
+          {tipo !== 'objetivos' && (
+            <div className="bg-white rounded-xl p-4 border" style={{ borderColor: '#E2E8F0' }}>
+              <h3 className="font-600 text-sm mb-3" style={{ color: '#0F172A', fontFamily: 'Outfit' }}>Incluir</h3>
+              <div className="space-y-2">
+                {[
+                  { k: 'kpis' as const, l: 'KPIs principales' },
+                  { k: 'charts' as const, l: 'Gráficos de evolución' },
+                  { k: 'table' as const, l: 'Tabla de detalle' },
+                  { k: 'ranking' as const, l: 'Ranking' },
+                  { k: 'evolution' as const, l: 'Variación contra el período anterior' },
+                  { k: 'comparison' as const, l: 'Comparativa de unidades' },
+                ].map((it) => (
+                  <label key={it.k} className="flex items-center gap-2.5 cursor-pointer">
+                    <button onClick={() => toggle(it.k)} aria-label={it.l}
+                      className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0 transition-colors"
+                      style={{ background: includes[it.k] ? '#1D4ED8' : '#F1F5F9', border: includes[it.k] ? 'none' : '1px solid #CBD5E1' }}>
+                      {includes[it.k] && <Check size={9} color="white" strokeWidth={3} />}
+                    </button>
+                    <span className="text-xs" style={{ color: '#0F172A', fontFamily: 'Inter' }}>{it.l}</span>
+                  </label>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <AccionesImagen
             onDescargar={() => void descargar()}
@@ -193,32 +201,10 @@ export default function Reports() {
         {/* ── Vista previa ─────────────────────────────────────────────── */}
         <div className="lg:col-span-2">
           <div ref={hoja} className="bg-white rounded-xl border overflow-hidden" style={{ borderColor: '#E2E8F0' }}>
-            <div className="px-7 py-5" style={{ background: '#0A1628' }}>
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-5 h-5 rounded flex items-center justify-center" style={{ background: '#1D4ED8' }}>
-                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none">
-                        <polyline points="1,13 5,8 8,11 12,5 15,8" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                      </svg>
-                    </div>
-                    <span className="text-xs font-500 text-white" style={{ fontFamily: 'Outfit' }}>AnalyticsBI</span>
-                  </div>
-                  <h2 className="font-display font-700 text-lg text-white" style={{ fontFamily: 'Outfit' }}>
-                    {REPORTES.find((r) => r.id === tipo)?.label}
-                  </h2>
-                  <p className="text-[11px] mt-0.5" style={{ color: '#3B5A8A', fontFamily: 'JetBrains Mono' }}>
-                    {describirFiltros(filtros, opciones.periodos)}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="text-[10px]" style={{ color: '#3B5A8A', fontFamily: 'Inter' }}>Generado el</div>
-                  <div className="text-xs" style={{ color: '#4A6FA0', fontFamily: 'JetBrains Mono' }}>
-                    {new Date().toLocaleDateString('es-AR')}
-                  </div>
-                </div>
-              </div>
-            </div>
+            <EncabezadoReporte
+              titulo={REPORTES.find((r) => r.id === tipo)?.label ?? 'Reporte'}
+              descripcion={describirFiltros(filtros, opciones.periodos)}
+            />
 
             <div className="px-7 py-5 space-y-5">
               {tipo === 'ventas' && <ReporteVentas filtros={filtros} inc={includes} />}
@@ -226,7 +212,7 @@ export default function Reports() {
               {tipo === 'marcas' && <ReporteMarcas filtros={filtros} inc={includes} />}
               {tipo === 'promotores' && <ReportePromotores filtros={filtros} inc={includes} />}
               {tipo === 'marketing' && <ReporteMarketing filtros={filtros} inc={includes} />}
-              {tipo === 'objetivos' && <BloqueObjetivos />}
+              {tipo === 'objetivos' && <BloqueObjetivos filtros={filtros} />}
             </div>
 
             <div className="px-7 py-4 border-t" style={{ borderColor: '#F1F5F9', background: '#F8FAFC' }}>
@@ -596,29 +582,50 @@ function ReporteMarketing({ filtros, inc }: { filtros: TipoFiltros; inc: Inc }) 
 }
 
 /**
- * Objetivos.
+ * Objetivos comerciales.
  *
- * El origen de datos no tiene metas: no están en el Excel. Antes el prototipo
- * mostraba 5 personas con objetivos escritos a mano y un "% de cumplimiento"
- * calculado sobre ellos, más un aviso que decía que faltaban — o sea, se
- * contradecía a sí mismo. Acá sólo se explica la situación.
+ * Antes este bloque decía que el origen no traía metas (era cierto con el
+ * Excel). Ahora las metas se cargan en `objetivos_venta` desde la página
+ * Objetivo, así que el reporte reutiliza exactamente el mismo resumen que esa
+ * página: panorama global, avance por promotor y detalle por empleado.
+ *
+ * Un objetivo es mensual: sin período elegido no hay contra qué comparar, así
+ * que se pide elegirlo en vez de mostrar totales en cero.
  */
-function BloqueObjetivos() {
-  return (
-    <div>
-      <Seccion titulo="OBJETIVOS COMERCIALES" />
-      <div className="flex items-start gap-2.5 rounded-xl border p-4" style={{ borderColor: '#FDE68A', background: '#FFFBEB' }}>
-        <Info size={15} style={{ color: '#D97706', flexShrink: 0, marginTop: 1 }} />
-        <div>
-          <div className="text-xs font-600" style={{ color: '#92400E', fontFamily: 'Inter' }}>Sin metas cargadas</div>
-          <div className="text-[11px] mt-1" style={{ color: '#D97706', fontFamily: 'Inter' }}>
-            El origen de datos no incluye objetivos comerciales, así que no hay cumplimiento
-            que calcular. Cuando se definan las metas por responsable, este módulo
-            mostrará el porcentaje de avance de cada uno.
-          </div>
+function BloqueObjetivos({
+  filtros,
+}: {
+  filtros: TipoFiltros;
+}) {
+  const hayPeriodo = filtros.p_mes != null && filtros.p_anio != null;
+  const resumen = useObjetivosPromotores(filtros, hayPeriodo);
+
+  if (!hayPeriodo) {
+    return (
+      <div className="rounded-xl border p-8 text-center" style={{ borderColor: '#E2E8F0', background: '#F8FAFC' }}>
+        <Target size={20} style={{ color: '#94A3B8', margin: '0 auto 8px' }} />
+        <div className="text-sm" style={{ color: '#64748B', fontFamily: 'Inter' }}>
+          Elegí un período en el panel de parámetros
+        </div>
+        <div className="text-[11px] mt-1" style={{ color: '#94A3B8', fontFamily: 'Inter' }}>
+          Los objetivos son mensuales: sin período no hay meta contra la cual comparar.
         </div>
       </div>
-    </div>
+    );
+  }
+
+  return (
+    <EstadoDatos
+      cargando={resumen.isPending}
+      error={resumen.error}
+      vacio={resumen.filas.length === 0}
+      mensajeVacio="No hay promotores para mostrar en el período seleccionado"
+    >
+      <ReporteObjetivos
+        resumen={resumen}
+        avisoUnidad={filtros.p_unidad_negocio != null}
+      />
+    </EstadoDatos>
   );
 }
 
@@ -882,57 +889,6 @@ function AccionesImagen({
           {error}
         </p>
       )}
-    </div>
-  );
-}
-
-/** Vista previa de la imagen generada, con descarga directa. */
-function VisorImagen({ url, nombre, onCerrar }: { url: string; nombre: string; onCerrar: () => void }) {
-  return (
-    <div
-      className="fixed inset-0 z-50 flex flex-col items-center p-4 gap-3 overflow-auto"
-      style={{ background: 'rgba(15, 23, 42, 0.65)' }}
-      onClick={onCerrar}
-    >
-      <div
-        className="flex items-center justify-between gap-3 w-full max-w-[860px] py-1"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div>
-          <div className="text-sm font-600" style={{ color: '#FFFFFF', fontFamily: 'Outfit' }}>
-            Vista previa del reporte
-          </div>
-          <div className="text-[11px]" style={{ color: '#CBD5E1', fontFamily: 'Inter' }}>
-            En el celular podés mantener presionada la imagen para guardarla.
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <a
-            href={url}
-            download={nombre}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-600"
-            style={{ background: '#FFFFFF', color: '#1D4ED8', fontFamily: 'Inter' }}
-          >
-            <Download size={14} /> Descargar PNG
-          </a>
-          <button
-            onClick={onCerrar}
-            className="w-9 h-9 rounded-lg flex items-center justify-center"
-            style={{ background: 'rgba(255,255,255,0.15)', color: '#FFFFFF' }}
-            aria-label="Cerrar"
-          >
-            <X size={16} />
-          </button>
-        </div>
-      </div>
-
-      <img
-        src={url}
-        alt="Vista previa del reporte"
-        className="w-full max-w-[860px] rounded-lg"
-        style={{ boxShadow: '0 20px 45px rgba(0,0,0,0.3)' }}
-        onClick={(e) => e.stopPropagation()}
-      />
     </div>
   );
 }

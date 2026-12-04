@@ -236,7 +236,7 @@ el puerto: `PORT=3000 npm run dev` (Linux/macOS) o `set PORT=3000 && npm run dev
 │   ├── README.md
 │   ├── config.toml             # Config de la Edge Function
 │   ├── functions/              # Edge Function admin-usuarios
-│   └── 01_…sql … 45b_…sql     # 59 archivos, en orden
+│   └── 01_…sql … 46b_…sql     # 61 archivos, en orden
 │
 ├── scripts/                    # Node: verificación
 │   ├── verificar-datos.ts
@@ -283,7 +283,7 @@ el puerto: `PORT=3000 npm run dev` (Linux/macOS) o `set PORT=3000 && npm run dev
     │   ├── visitas.ts
     │   └── importacion/        # Lectura, validación y carga de Excel
     │
-    ├── pages/                  # 11 páginas + Login
+    ├── pages/                  # 12 páginas + Login
     │   ├── Dashboard.tsx
     │   ├── Sales.tsx
     │   ├── Customers.tsx
@@ -389,11 +389,12 @@ agregación.
 | **Productos** | `Products.tsx` | Vista lista con ranking, o vista jerarquía (unidad de negocio → división → familia → producto) |
 | **Marcas** | `Brands.tsx` | KPIs, facturación por marca y ranking; detalle con serie mensual y productos. El color se deriva del id |
 | **Promotores** | `Promotores.tsx` | Ranking de encargados y, por encargado: clientes, visitas, tareas, **actividad** y **resumen del día** compartible como imagen |
+| **Objetivo** | `Objetivo.tsx` | Dos vistas: **Tarjetas** (una card por promotor con anillo de progreso, meta vs. vendido) y **Reporte** (panorama global con anillo, barra de cumplimiento sumado, gráfico meta vs. vendido por promotor y tabla de detalle por empleado con totales; se exporta como PNG). Filtro de período. El admin carga las metas con **Asignar objetivos** (tabla `objetivos_venta`, archivo 46); sin metas cargadas en el período, la página usa el promedio del equipo × 1,15 como meta provisional y lo avisa |
 | **Supervisores** | `Supervisors.tsx` | Cartera por supervisor: benchmark de penetración de alcohol, matriz por marca, clientes de oportunidad y ficha con qué compró cada cliente |
 | **Marketing** | `Marketing.tsx` | Drill-down de 4 niveles (canal ajustado → segmento → canal → subcanal) sobre `fn_marketing_por` |
-| **Reportes** | `Reports.tsx` | 6 tipos de reporte con selects dependientes y datos reales vía RPC. Se exportan como **imagen PNG** (vista previa, descarga y compartir), respetando los filtros; no hay PDF ni Excel. «Resumen de ventas» muestra la evolución mensual con **dos o más períodos** y, con uno solo, el **top 10 de clientes** |
+| **Reportes** | `Reports.tsx` | 6 tipos de reporte con selects dependientes y datos reales vía RPC. Se exportan como **imagen PNG** (vista previa, descarga y compartir), respetando los filtros; no hay PDF ni Excel. «Resumen de ventas» muestra la evolución mensual con **dos o más períodos** y, con uno solo, el **top 10 de clientes**. «Objetivos comerciales» reutiliza el reporte de la página Objetivo (panorama global + detalle por empleado) |
 | **Cargas** | `Cargas.tsx` | Historial de los archivos subidos por «Cargar datos»: fecha, tipo, filas ok/descartadas, estado y duración, detalle expandible con supervisores, flags y dimensiones creadas. Permite copiar el resumen o **descargarlo como imagen PNG** |
-| **Configuración** | `Settings.tsx` | Perfil del usuario (persiste en `empleados`) y, para `admin`, gestión completa de usuarios: alta con contraseña temporal, cambio de rol, activar/desactivar y eliminación definitiva de la cuenta de Auth vía Edge Function `admin-usuarios`. El bloque "Datos de la empresa" se quitó: no hay tabla para eso. Los objetivos no existen aún: el módulo de reportes muestra un aviso honesto en vez de metas inventadas |
+| **Configuración** | `Settings.tsx` | Perfil del usuario (persiste en `empleados`) y, para `admin`, gestión completa de usuarios: alta con contraseña temporal, cambio de rol, activar/desactivar y eliminación definitiva de la cuenta de Auth vía Edge Function `admin-usuarios`. El bloque "Datos de la empresa" se quitó: no hay tabla para eso |
 | **Login** | `Login.tsx` | Acceso a pantalla completa, con errores de Supabase traducidos |
 
 ---

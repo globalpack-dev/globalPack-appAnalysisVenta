@@ -88,7 +88,9 @@ previa** con lo que se va a escribir → progreso → resultado con resumen copi
 - `src/lib/importacion/config.ts` es la fuente única de columnas **obligatorias**
   / **opcionales** / **ignoradas** y de alias (`VISITA` → `Días de Visita`,
   `TAREA LATON` → `TAREA LATON QUILMES`). La usan la interfaz, la validación y
-  el PDF.
+  el PDF. Las columnas de tarea (`TAREA LATON`, `TAREA CNC CVZA (X3)` y
+  `TAREA RED BULL`) son **opcionales**: si el archivo no las trae, la carga sigue
+  y esas tareas quedan en «no».
 - `src/lib/importacion/nombres.ts` normaliza nombres de personas para comparar
   (`EDUARDO FERNANDEZ` = `FERNANDEZ EDUARDO`) sin duplicar supervisores.
 - `src/lib/importacion/validarVentas.ts` valida **sin tocar la base**: 26 columnas
@@ -230,6 +232,14 @@ seguía en 8 s.
     `p_mes = mes` y `p_anio = anio` en una sola actualización de filtros.
     `useDashboard` conserva los datos anteriores con `placeholderData` mientras
     recarga. Verificación en `45b_verificacion.sql`.
+14. `46_objetivos_venta.sql` — tabla `objetivos_venta` con una meta por
+    **promotor + año + mes** (`monto` es venta neta, la misma magnitud que
+    `fn_ventas_por_encargado.ventas`). Restricción única para el `upsert` de la
+    app, `actualizado_en` por trigger y RLS con el criterio del 40: lectura para
+    cualquier autenticado, escritura sólo `es_admin()`. El admin la carga desde
+    la página Objetivo con el botón **Asignar objetivos**; si el período no
+    tiene metas, la página mantiene el cálculo provisional. Verificación en
+    `46b_verificacion.sql`.
 
 **Mediciones (25.004 ventas, sólo lectura vía PostgREST):** de 7,5–8,4 s antes
 del 37 a 1,0–4,3 s después; `fn_ventas_pagina` pasa de timeout a ~0,6 s con el 38.
@@ -543,8 +553,10 @@ Ejecutar en orden. Cada uno explica su porqué en el encabezado.
 | 44b | `verificacion.sql` | Controles de la gestión de usuarios |
 | 45 | `catalogo_periodo_mes.sql` | `fn_filtros_disponibles` devuelve `mes`/`anio` y sólo períodos con ventas |
 | 45b | `verificacion.sql` | Controles del catálogo de períodos |
+| 46 | `objetivos_venta.sql` | Tabla `objetivos_venta` (promotor + mes) con RLS de escritura sólo admin y `upsert` por restricción única |
+| 46b | `verificacion.sql` | Controles de objetivos de venta |
 
-**Son 59 archivos en total.** No existe un `29`: la numeración se salteó y no falta
+**Son 61 archivos en total.** No existe un `29`: la numeración se salteó y no falta
 nada. El `17` está superado por el `18` y el `36` por el `37`; se dejan como historial
 porque ya están aplicados.
 
@@ -623,7 +635,15 @@ sobrecarga que aquél crea.
 - **Exportación a PDF/CSV**: la salida oficial es **imagen PNG** (`html-to-image`).
   El PDF/CSV sigue sin implementarse.
 - **`reportes_generados`**: no existe. Los reportes se exportan pero no se persisten.
-- **Objetivos comerciales**: no hay metas en el origen de datos. Se decidió que
-  van en `localStorage` cuando se definan. Por ahora el módulo muestra un aviso
-  honesto en vez de metas inventadas.
-- **Línea "Objetivo" en el gráfico**: se sacó por lo mismo. Vuelve con las metas.
+- **Objetivos comerciales**: el origen de datos no trae metas. Se resolvió con
+  una tabla propia (`objetivos_venta`, archivo 46) que el admin carga desde la
+  página **Objetivo** con el botón «Asignar objetivos». Es un objetivo por
+  promotor y mes; los promotores sin meta quedan fuera de los totales y se
+  muestran en gris. Si el período no tiene ninguna meta cargada, la página cae
+  en un modo provisional (promedio del equipo × 1,15) con un aviso explícito,
+  para que el boceto siga funcionando antes de la primera carga. El reporte
+  «Objetivos comerciales» de la página **Reportes** reutiliza el mismo resumen
+  (panorama global, avance por promotor y detalle por empleado) y no inventa
+  metas cuando el período no tiene ninguna cargada.
+- **Línea "Objetivo" en el gráfico**: sigue sin implementarse. Ahora que existe
+  `objetivos_venta` se puede agregar, pero es un cambio aparte del Dashboard.

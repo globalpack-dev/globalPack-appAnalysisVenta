@@ -1,8 +1,8 @@
-import { LayoutDashboard, TrendingUp, Users, Package, Tag, Map, Megaphone, FileBarChart, Settings, ChevronRight, LogOut, Briefcase, History } from 'lucide-react';
+import { LayoutDashboard, TrendingUp, Users, Package, Tag, Map, Target, Megaphone, FileBarChart, Settings, ChevronRight, LogOut, Briefcase, History } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { inicialesDe, nombreAMostrar, etiquetaDeRol } from '../lib/usuario';
 
-export type Page = 'dashboard' | 'sales' | 'customers' | 'products' | 'brands' | 'promoters' | 'supervisors' | 'marketing' | 'reports' | 'cargas' | 'settings';
+export type Page = 'dashboard' | 'sales' | 'customers' | 'products' | 'brands' | 'promoters' | 'objetivo' | 'supervisors' | 'marketing' | 'reports' | 'cargas' | 'settings';
 
 const navItems: { id: Page; label: string; icon: React.ReactNode; group: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={16} />, group: 'main' },
@@ -11,6 +11,7 @@ const navItems: { id: Page; label: string; icon: React.ReactNode; group: string 
   { id: 'products', label: 'Productos', icon: <Package size={16} />, group: 'analysis' },
   { id: 'brands', label: 'Marcas', icon: <Tag size={16} />, group: 'analysis' },
   { id: 'promoters', label: 'Promotores', icon: <Map size={16} />, group: 'analysis' },
+  { id: 'objetivo', label: 'Objetivo', icon: <Target size={16} />, group: 'analysis' },
   { id: 'supervisors', label: 'Supervisores', icon: <Briefcase size={16} />, group: 'analysis' },
   { id: 'marketing', label: 'Marketing', icon: <Megaphone size={16} />, group: 'analysis' },
   { id: 'reports', label: 'Reportes', icon: <FileBarChart size={16} />, group: 'tools' },

@@ -11,6 +11,7 @@ const pageMeta: Record<string, { title: string; crumbs?: string[] }> = {
   products: { title: 'Productos', crumbs: ['Productos'] },
   brands: { title: 'Marcas', crumbs: ['Marcas'] },
   promoters: { title: 'Promotores de Venta', crumbs: ['Promotores'] },
+  objetivo: { title: 'Objetivos por Promotor', crumbs: ['Objetivo'] },
   supervisors: { title: 'Supervisores', crumbs: ['Supervisores'] },
   marketing: { title: 'Marketing', crumbs: ['Marketing'] },
   reports: { title: 'Reportes', crumbs: ['Reportes'] },

@@ -2,7 +2,7 @@
 
 > ## ⚠️ Este README es el original de las 2 primeras migraciones
 >
-> El proyecto ya tiene **59 archivos SQL aplicados**. El orden vigente, qué hace cada
+> El proyecto ya tiene **61 archivos SQL aplicados**. El orden vigente, qué hace cada
 > uno y las trampas que costaron caro están en **[`ESTADO.md`](ESTADO.md)**. Empezá
 > por ahí. La tabla de "Orden de ejecución" de más abajo quedó chica y no debe usarse
 > como guía.

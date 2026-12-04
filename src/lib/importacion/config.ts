@@ -143,10 +143,8 @@ const OBLIGATORIAS_CARTERA = [
   'Subcanal',
   'VISITA',
   'FLAG ALCOHOL',
-  'TAREA CNC CVZA (X3)',
   'TIER A',
   'TIER B',
-  'TAREA LATON',
   ...MARCAS_CARTERA,
 ];
 
@@ -155,8 +153,18 @@ const OBLIGATORIAS_CARTERA = [
  * dos formas de traer el nombre del encargado. Ninguna de las dos es
  * obligatoria: sin nombre, los clientes de un «Vnd.» desconocido quedan sin
  * encargado y se avisa.
+ *
+ * Las columnas de tarea tampoco son obligatorias: si el archivo no las trae,
+ * la carga sigue y esas tareas quedan en «no». Así los exports que sólo traen
+ * la cartera comercial entran sin tener que agregar columnas a mano.
  */
-const OPCIONALES_CARTERA = ['PROMOTOR', 'Descripción Vendedor', 'TAREA RED BULL'];
+const OPCIONALES_CARTERA = [
+  'PROMOTOR',
+  'Descripción Vendedor',
+  'TAREA RED BULL',
+  'TAREA CNC CVZA (X3)',
+  'TAREA LATON',
+];
 
 export const TIPOS: ConfigTipo[] = [
   {
@@ -264,12 +272,13 @@ export const TIPOS: ConfigTipo[] = [
       'TAREA LATON': ['TAREA LATON QUILMES'],
     },
     notaColumnas:
-      'Promotores y supervisores son el mismo archivo en distinto momento: no son dos cargas. El encabezado se busca solo (fila 3 en los formatos conocidos) y la hoja también (Hoja1 o CLIENTES). El nombre del encargado puede venir en «PROMOTOR» o en «Descripción Vendedor»; si no viene, o si la columna de visitas se llama «VISITA» o «Días de Visita», el importador se adapta.',
+      'Promotores y supervisores son el mismo archivo en distinto momento: no son dos cargas. El encabezado se busca solo (fila 3 en los formatos conocidos) y la hoja también (Hoja1 o CLIENTES). El nombre del encargado puede venir en «PROMOTOR» o en «Descripción Vendedor»; si no viene, o si la columna de visitas se llama «VISITA» o «Días de Visita», el importador se adapta. Las columnas de tarea («TAREA LATON», «TAREA CNC CVZA (X3)» y «TAREA RED BULL») son opcionales: si no vienen, esas tareas quedan en «no».',
     avisos: [
       'El encabezado va en la fila 3, con dos filas de banner arriba. El importador las saltea solo.',
       'La hoja con los datos puede llamarse Hoja1 o CLIENTES.',
       '«Vnd.» es el código del encargado de venta; «SDV» es el supervisor.',
       '«FLAG ALCOHOL» puede venir como SI / NO / CONSUMO PERSONAL / BAJA.',
+      'Las columnas de tarea («TAREA LATON», «TAREA CNC CVZA (X3)» y «TAREA RED BULL») son opcionales: si el archivo no las trae, se carga igual y esas tareas quedan en «no».',
       'Si el archivo trae una columna de marca que no está en la base, la vista previa la muestra como marca nueva: se crea al cargar y hay que indicar si es alcohol.',
     ],
     alCargar: [
@@ -277,6 +286,7 @@ export const TIPOS: ConfigTipo[] = [
       'La foto anterior se archiva en cartera_historial antes de borrar, para poder ver la evolución después.',
       'Los clientes nuevos se agregan; los existentes no se modifican.',
       'Cada encargado («Vnd.») queda asignado al supervisor («SDV») que indica el archivo.',
+      'Si una columna de tarea no viene en el archivo, esa tarea queda en «no» para todos los clientes de la carga.',
       'Si el archivo no trae el nombre del encargado y el «Vnd.» no existe, esos clientes quedan sin encargado y se avisa antes de cargar.',
     ],
     habilitado: true,

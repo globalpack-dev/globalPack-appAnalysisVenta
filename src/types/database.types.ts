@@ -351,6 +351,35 @@ export type FilaRankingEncargado = {
   clientes: number
 }
 
+/**
+ * Card de la página Objetivo.
+ *
+ * No es una fila de la base: la arma `useObjetivosPromotores` cruzando el
+ * catálogo de encargados con las ventas del período. La meta es **provisional**
+ * (promedio del equipo × un factor) hasta que exista una fuente real de
+ * objetivos; ver `metaProvisional()` en `src/hooks/useObjetivos.ts`.
+ */
+export type FilaObjetivoPromotor = {
+  id_encargado_venta: number
+  encargado_nombre: string
+  /** Código de sector de venta; "—" si no está en el catálogo. */
+  codigo: string
+  supervisor_nombre: string | null
+  /** Ventas netas del período filtrado. 0 si no vendió. */
+  ventas: number
+  /**
+   * Meta del período. `null` cuando el promotor no tiene objetivo asignado
+   * (en modo real); en modo provisional siempre hay un número.
+   */
+  meta: number | null
+  /** Porcentaje de cumplimiento; `null` si no hay meta. Puede superar 100. */
+  cumplimiento: number | null
+  /** Lo que falta para llegar a la meta; `null` si no hay meta, 0 si la superó. */
+  faltante: number | null
+  /** false → la card se pinta en gris y queda fuera de los totales. */
+  tieneObjetivo: boolean
+}
+
 /** Fila de `fn_encargado_marcas`: marcas que vende un encargado. */
 export type FilaEncargadoMarca = {
   id_marca: number
@@ -635,6 +664,23 @@ export type importaciones = {
 }
 
 /**
+ * Objetivo de venta asignado por el admin.
+ *
+ * Ver `supabase/46_objetivos_venta.sql`. Un registro por promotor y mes; la
+ * restricción única permite hacer `upsert` al volver a guardar.
+ */
+export type ObjetivoVenta = {
+  id: number
+  id_encargado_venta: number
+  anio: number
+  mes: number
+  monto: number
+  creado_por: string | null
+  creado_en: string
+  actualizado_en: string
+}
+
+/**
  * Foto de la cartera guardada antes de cada reemplazo.
  *
  * Ver `supabase/34_cartera_historial.sql`. Es una tabla ancha: una fila por
@@ -849,6 +895,27 @@ export type Database = {
             columns: ['id_importacion']
             referencedRelation: 'importaciones'
             referencedColumns: ['id_importacion']
+          },
+        ]
+      }
+      objetivos_venta: {
+        Row: ObjetivoVenta
+        Insert: {
+          id_encargado_venta: number
+          anio: number
+          mes: number
+          monto: number
+          creado_por?: string | null
+          creado_en?: string
+          actualizado_en?: string
+        }
+        Update: Updatable<ObjetivoVenta, 'id'>
+        Relationships: [
+          {
+            foreignKeyName: 'objetivos_venta_id_encargado_venta_fkey'
+            columns: ['id_encargado_venta']
+            referencedRelation: 'encargados_ventas'
+            referencedColumns: ['id_encargado_venta']
           },
         ]
       }
