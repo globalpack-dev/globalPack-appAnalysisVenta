@@ -12,11 +12,18 @@ import { FILTROS_VACIOS, useFiltros } from '../hooks/useFiltros';
 import { useFiltrosDisponibles, agruparOpciones } from '../hooks/useCatalogos';
 import { useObjetivosPromotores } from '../hooks/useObjetivos';
 import { fmtPesos, fmtNum } from '../lib/format';
+import {
+  clavePeriodo,
+  periodoDeHoy,
+  periodosDeObjetivos,
+  type PeriodoOpcion,
+} from '../lib/periodos';
 import { capturarPng, compartirPng, descargarPng, nombreDeArchivo } from '../lib/imagen';
 import { mensajeDeError } from '../lib/errores';
 import ChartTooltip from '../components/ui/ChartTooltip';
 import { colorDe } from '../components/ui/chartColors';
 import EstadoDatos from '../components/ui/EstadoDatos';
+import SelectPeriodo from '../components/ui/SelectPeriodo';
 import ReporteObjetivos from '../components/ui/ReporteObjetivos';
 import EncabezadoReporte from '../components/ui/EncabezadoReporte';
 import VisorImagen from '../components/ui/VisorImagen';
@@ -61,6 +68,13 @@ export default function Reports() {
   const { data: opcionesRaw } = useFiltrosDisponibles();
   const opciones = useMemo(() => agruparOpciones(opcionesRaw ?? []), [opcionesRaw]);
 
+  // Misma ventana móvil que Objetivos: los períodos históricos conservan su
+  // `id` y se agregan el mes actual y el próximo aunque no tengan ventas.
+  const periodos = useMemo(
+    () => periodosDeObjetivos(opciones.periodos),
+    [opciones.periodos],
+  );
+
   const toggle = (k: keyof typeof includes) => setIncludes((p) => ({ ...p, [k]: !p[k] }));
 
   const cambiarTipo = (nuevo: (typeof REPORTES)[number]['id']) => {
@@ -69,6 +83,16 @@ export default function Reports() {
     // al cambiar de tipo, las otras consultas filtrarían por un cliente sin que
     // el usuario lo haya pedido en ese reporte.
     if (nuevo !== 'cliente') setClienteId(null);
+
+    // Los objetivos son mensuales: al entrar sin período se arranca en el mes
+    // en curso, que es el que interesa seguir.
+    if (nuevo === 'objetivos') {
+      setFiltrosState((f) => {
+        if (f.p_mes != null && f.p_anio != null) return f;
+        const hoy = periodoDeHoy();
+        return { ...f, p_anio: hoy.anio, p_mes: hoy.mes };
+      });
+    }
   };
 
   const hayFiltro = Object.values(filtros).some((v) => v !== null && v !== undefined);
@@ -157,6 +181,7 @@ export default function Reports() {
             filtros={filtros}
             setFiltros={setFiltrosState}
             opciones={opciones}
+            periodos={periodos}
             tipo={tipo}
             clienteId={clienteId}
             onCliente={setClienteId}
@@ -203,7 +228,7 @@ export default function Reports() {
           <div ref={hoja} className="bg-white rounded-xl border overflow-hidden" style={{ borderColor: '#E2E8F0' }}>
             <EncabezadoReporte
               titulo={REPORTES.find((r) => r.id === tipo)?.label ?? 'Reporte'}
-              descripcion={describirFiltros(filtros, opciones.periodos)}
+              descripcion={describirFiltros(filtros, periodos)}
             />
 
             <div className="px-7 py-5 space-y-5">
@@ -634,11 +659,12 @@ function BloqueObjetivos({
 type Opt = { valor: string; texto: string };
 
 function PanelFiltros({
-  filtros, setFiltros, opciones, tipo, clienteId, onCliente, hayFiltro,
+  filtros, setFiltros, opciones, periodos, tipo, clienteId, onCliente, hayFiltro,
 }: {
   filtros: TipoFiltros
   setFiltros: (f: TipoFiltros) => void
   opciones: ReturnType<typeof agruparOpciones>
+  periodos: PeriodoOpcion[]
   tipo: string
   clienteId: number | null
   onCliente: (id: number | null) => void
@@ -646,10 +672,11 @@ function PanelFiltros({
 }) {
   const { setFiltro } = useFiltros(filtros, setFiltros);
 
-  // El `<select>` usa el id del período (único); el RPC recibe el mes real
-  // (1–12) y el año. Ver `45_catalogo_periodo_mes.sql`.
+  // El selector usa mes + año, no el `id`: los períodos generados (mes actual y
+  // próximo) todavía no existen en la tabla `periodos`. El RPC recibe el mes
+  // real (1–12) y el año.
   const periodoActual =
-    opciones.periodos.find((p) => p.mes === filtros.p_mes && p.anio === filtros.p_anio) ?? null;
+    periodos.find((p) => p.mes === filtros.p_mes && p.anio === filtros.p_anio) ?? null;
 
   return (
     <div className="bg-white rounded-xl p-4 border" style={{ borderColor: '#E2E8F0' }}>
@@ -665,11 +692,11 @@ function PanelFiltros({
       </div>
 
       <div className="space-y-3">
-        <Select
+        <SelectPeriodo
           etiqueta="PERÍODO"
-          valor={periodoActual ? String(periodoActual.id) : ''}
+          valor={periodoActual ? clavePeriodo(periodoActual) : ''}
           onChange={(v) => {
-            const p = opciones.periodos.find((x) => String(x.id) === v) ?? null;
+            const p = periodos.find((x) => clavePeriodo(x) === v) ?? null;
             // Un solo setFiltros: dos setFiltro seguidos partirían del mismo
             // `filtros` y el segundo pisaría al primero.
             setFiltros({
@@ -678,7 +705,7 @@ function PanelFiltros({
               p_anio: p ? p.anio : null,
             });
           }}
-          opciones={opciones.periodos.map((p) => ({ valor: String(p.id), texto: p.etiqueta }))}
+          periodos={periodos}
           placeholder="Todos los períodos"
         />
 
@@ -898,10 +925,7 @@ const compacto = (v: number): string =>
   Math.abs(v) >= 1_000_000 ? `$${(v / 1_000_000).toFixed(1)}M` : `$${(v / 1_000).toFixed(0)}K`;
 
 /** Una línea de texto que describe qué está mirando el reporte. */
-function describirFiltros(
-  f: TipoFiltros,
-  periodos: Array<{ id: number | null; mes: number; anio: number; etiqueta: string }>,
-): string {
+function describirFiltros(f: TipoFiltros, periodos: PeriodoOpcion[]): string {
   const partes: string[] = [];
   if (f.p_mes !== null && f.p_mes !== undefined) {
     // `p_mes` es el mes real (1–12), no el id del período: el período se

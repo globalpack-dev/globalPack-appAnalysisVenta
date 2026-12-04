@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   Info,
   CheckCircle2,
@@ -25,7 +25,13 @@ import {
   nombreDeArchivo,
 } from '../lib/imagen'
 import { mensajeDeError } from '../lib/errores'
+import {
+  clavePeriodo,
+  periodoDeHoy,
+  periodosDeObjetivos,
+} from '../lib/periodos'
 import EstadoDatos from '../components/ui/EstadoDatos'
+import SelectPeriodo from '../components/ui/SelectPeriodo'
 import { ModalObjetivos } from '../components/ui/ModalObjetivos'
 import ReporteObjetivos from '../components/ui/ReporteObjetivos'
 import EncabezadoReporte from '../components/ui/EncabezadoReporte'
@@ -46,30 +52,25 @@ import type { FilaObjetivoPromotor, Filtros } from '../types/database.types'
  */
 export default function Objetivo() {
   const { esAdmin } = useAuth()
-  const [filtros, setFiltros] = useState<Filtros>(FILTROS_VACIOS)
+
+  // El período arranca en el mes en curso: es el que el admin está cargando.
+  // La lista se calcula con la fecha del sistema, sin esperar al catálogo, así
+  // diciembre existe aunque todavía no tenga ventas.
+  const [filtros, setFiltros] = useState<Filtros>(() => {
+    const hoy = periodoDeHoy()
+    return { ...FILTROS_VACIOS, p_anio: hoy.anio, p_mes: hoy.mes }
+  })
   const { data: opcionesRaw } = useFiltrosDisponibles()
   const opciones = useMemo(() => agruparOpciones(opcionesRaw ?? []), [opcionesRaw])
 
-  // El período arranca en el último con datos. Un objetivo es mensual, así que
-  // la página no ofrece «Todos los períodos»: no habría contra qué comparar.
-  const [periodoInicializado, setPeriodoInicializado] = useState(false)
-  useEffect(() => {
-    if (periodoInicializado || opciones.periodos.length === 0) return
-    const ultimo = opciones.periodos[opciones.periodos.length - 1]
-    setFiltros((f) => ({ ...f, p_anio: ultimo.anio, p_mes: ultimo.mes }))
-    setPeriodoInicializado(true)
-  }, [opciones.periodos, periodoInicializado])
-
-  // Mientras el catálogo de períodos no llegó, `periodos` está vacío: no hay que
-  // confundir "todavía no cargó" con "la base no tiene períodos". Sólo se
-  // habilita la consulta cuando el catálogo ya respondió (y no hay períodos) o
-  // cuando ya se eligió el último.
-  const opcionesListas = opcionesRaw !== undefined
-
-  const resumenObjetivos = useObjetivosPromotores(
-    filtros,
-    periodoInicializado || (opcionesListas && opciones.periodos.length === 0),
+  // Ventana móvil: 12 meses atrás + actual + próximo. Conserva el `id` de los
+  // períodos que ya trae el catálogo y genera los meses sin ventas.
+  const periodos = useMemo(
+    () => periodosDeObjetivos(opciones.periodos),
+    [opciones.periodos],
   )
+
+  const resumenObjetivos = useObjetivosPromotores(filtros, true)
   const {
     filas,
     totalVentas,
@@ -85,7 +86,7 @@ export default function Objetivo() {
   } = resumenObjetivos
 
   const periodoActual =
-    opciones.periodos.find(
+    periodos.find(
       (p) => p.mes === filtros.p_mes && p.anio === filtros.p_anio,
     ) ?? null
 
@@ -164,10 +165,8 @@ export default function Objetivo() {
       <EstadoDatos
         cargando={isPending}
         error={error}
-        vacio={
-          filas.length === 0 || (totalVentas === 0 && modo === 'provisional')
-        }
-        mensajeVacio="No hay ventas de promotores en el período seleccionado"
+        vacio={filas.length === 0}
+        mensajeVacio="No hay promotores para mostrar"
       >
         <div className="p-5 space-y-5">
           {/* Filtros + contexto del período */}
@@ -175,23 +174,21 @@ export default function Objetivo() {
             className="bg-white rounded-xl p-4 border flex flex-wrap items-end gap-3"
             style={{ borderColor: '#E2E8F0' }}
           >
-            <SelectCompacto
+            <SelectPeriodo
               etiqueta="PERÍODO"
               sinVacio
-              valor={periodoActual ? String(periodoActual.id) : ''}
+              valor={periodoActual ? clavePeriodo(periodoActual) : ''}
               onChange={(v) => {
-                const p = opciones.periodos.find((x) => String(x.id) === v) ?? null
+                const p = periodos.find((x) => clavePeriodo(x) === v) ?? null
                 setFiltros((f) => ({
                   ...f,
                   p_anio: p ? p.anio : null,
                   p_mes: p ? p.mes : null,
                 }))
               }}
-              opciones={opciones.periodos.map((p) => ({
-                valor: String(p.id),
-                texto: p.etiqueta,
-              }))}
+              periodos={periodos}
               placeholder="Elegí un período"
+              className="min-w-[190px]"
             />
 
             <div className="ml-auto flex flex-wrap items-center gap-3">
@@ -257,6 +254,27 @@ export default function Objetivo() {
 
           {vista === 'tarjetas' ? (
             <>
+              {totalVentas === 0 && (
+                <div
+                  className="flex items-start gap-2.5 rounded-xl border px-4 py-3"
+                  style={{ borderColor: '#FDE68A', background: '#FFFBEB' }}
+                >
+                  <Info
+                    size={14}
+                    className="flex-shrink-0 mt-0.5"
+                    style={{ color: '#B45309' }}
+                  />
+                  <div
+                    className="text-[11px]"
+                    style={{ color: '#92400E', fontFamily: 'Inter' }}
+                  >
+                    <strong>Todavía no hay ventas en {etiquetaPeriodo}.</strong>{' '}
+                    Podés asignar los objetivos igual: se van a comparar cuando
+                    entre la primera venta del período.
+                  </div>
+                </div>
+              )}
+
               {/* KPIs globales */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <Kpi
@@ -404,7 +422,7 @@ export default function Objetivo() {
 
       {modal.abierto && periodoActual && (
         <ModalObjetivos
-          periodos={opciones.periodos}
+          periodos={periodos}
           periodoInicial={{
             anio: periodoActual.anio,
             mes: periodoActual.mes,
@@ -669,48 +687,4 @@ function AvisoObjetivosReales({
   )
 }
 
-function SelectCompacto({
-  etiqueta,
-  valor,
-  onChange,
-  opciones,
-  placeholder,
-  sinVacio,
-}: {
-  etiqueta: string
-  valor: string
-  onChange: (v: string) => void
-  opciones: { valor: string; texto: string }[]
-  placeholder: string
-  /** Oculta la opción vacía: el selector siempre tiene un valor. */
-  sinVacio?: boolean
-}) {
-  return (
-    <div className="min-w-[190px]">
-      <label
-        className="text-[10px] font-500 block mb-1"
-        style={{ color: '#94A3B8', fontFamily: 'Inter' }}
-      >
-        {etiqueta}
-      </label>
-      <select
-        value={valor}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full text-xs px-2.5 py-1.5 rounded-lg border outline-none"
-        style={{
-          borderColor: valor ? '#93C5FD' : '#E2E8F0',
-          background: valor ? '#EFF6FF' : 'white',
-          fontFamily: 'Inter',
-          color: valor ? '#1D4ED8' : '#64748B',
-        }}
-      >
-        {!sinVacio && <option value="">{placeholder}</option>}
-        {opciones.map((o) => (
-          <option key={o.valor} value={o.valor}>
-            {o.texto}
-          </option>
-        ))}
-      </select>
-    </div>
-  )
-}
+

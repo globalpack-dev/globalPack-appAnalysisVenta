@@ -9,17 +9,14 @@ import {
   eliminarObjetivo,
 } from '../../hooks/useObjetivos'
 import { fmtPesos } from '../../lib/format'
+import type { PeriodoOpcion } from '../../lib/periodos'
 import type { Encargado } from '../../types/database.types'
 
 /** Límite de `monto numeric(14,2)` en `objetivos_venta`. */
 const MONTO_MAXIMO = 999_999_999_999.99
 
-export type PeriodoOpcion = {
-  id: number | null
-  anio: number
-  mes: number
-  etiqueta: string
-}
+// Se mantiene el re-export para no romper imports existentes.
+export type { PeriodoOpcion }
 
 /**
  * Modal para que el admin cargue la meta real de un promotor en un período.
